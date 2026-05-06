@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dreamvest Meeting Room Booking</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Courier New', Courier, monospace;
+    background: #fff;
+    color: #000;
+    min-height: 100vh;
+    padding: 16px;
+  }
+
+  header {
+    border-bottom: 3px solid #000;
+    padding-bottom: 12px;
+    margin-bottom: 24px;
+  }
+
+  header h1 {
+    font-size: clamp(1.2rem, 5vw, 1.8rem);
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    text-transform: uppercase;
+  }
+
+  header p {
+    font-size: 0.75rem;
+    color: #555;
+    margin-top: 4px;
+  }
+
+  section { margin-bottom: 32px; }
+
+  section h2 {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    border-left: 4px solid #000;
+    padding-left: 8px;
+    margin-bottom: 16px;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  label {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+
+  input, select {
+    width: 100%;
+    padding: 14px 12px;
+    font-size: 1rem;
+    font-family: inherit;
+    border: 2px solid #000;
+    background: #fff;
+    color: #000;
+    border-radius: 0;
+    -webkit-appearance: none;
+    appearance: none;
+    outline: none;
+    transition: background 0.1s;
+  }
+
+  input:focus, select:focus { background: #f0f0f0; }
+
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23000' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 40px;
+    cursor: pointer;
+  }
+
+  button[type="submit"] {
+    width: 100%;
+    padding: 16px;
+    font-size: 1rem;
+    font-family: inherit;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    background: #000;
+    color: #fff;
+    border: 2px solid #000;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    margin-top: 4px;
+  }
+
+  button[type="submit"]:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  button[type="submit"]:not(:disabled):hover {
+    background: #fff;
+    color: #000;
+  }
+
+  /* Config warning */
+  #configWarning {
+    display: none;
+    background: #000;
+    color: #fff;
+    padding: 16px;
+    font-size: 0.8rem;
+    margin-bottom: 20px;
+    line-height: 1.8;
+  }
+
+  /* Status */
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+    color: #555;
+  }
+
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #ccc;
+    flex-shrink: 0;
+    transition: background 0.3s;
+  }
+
+  .dot.online { background: #000; }
+  .dot.error  { background: #aaa; }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-80px);
+    background: #000;
+    color: #fff;
+    padding: 12px 20px;
+    font-size: 0.85rem;
+    font-family: inherit;
+    max-width: 90vw;
+    text-align: center;
+    z-index: 999;
+    transition: transform 0.25s ease;
+    border: 2px solid #000;
+  }
+
+  #toast.show  { transform: translateX(-50%) translateY(0); }
+  #toast.error { background: #fff; color: #000; }
+
+  /* Filter */
+  .filter-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .filter-btn {
+    padding: 8px 16px;
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border: 2px solid #000;
+    background: #fff;
+    cursor: pointer;
+    transition: background 0.1s, color 0.1s;
+  }
+
+  .filter-btn.active, .filter-btn:hover { background: #000; color: #fff; }
+
+  /* Table */
+  .table-wrap {
+    overflow-x: auto;
+    border: 2px solid #000;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+    min-width: 480px;
+  }
+
+  thead tr { background: #000; color: #fff; }
+
+  th, td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid #ccc;
+    white-space: nowrap;
+  }
+
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: #f5f5f5; }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    border: 1.5px solid #000;
+    letter-spacing: 0.5px;
+  }
+
+  .badge-hq { background: #000; color: #fff; }
+  .badge-sp { background: #fff; color: #000; }
+
+  .del-btn {
+    background: none;
+    border: 1.5px solid #000;
+    font-family: inherit;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: background 0.1s, color 0.1s;
+  }
+
+  .del-btn:hover { background: #000; color: #fff; }
+  .del-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .empty-msg {
+    text-align: center;
+    padding: 32px 16px;
+    font-size: 0.8rem;
+    color: #777;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    border: 2px solid #000;
+  }
+
+  footer {
+    border-top: 2px solid #000;
+    padding-top: 12px;
+    font-size: 0.65rem;
+    color: #777;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Dreamvest Room Booking</h1>
+  <p>Mon – Fri &nbsp;|&nbsp; 10:00 AM – 6:00 PM &nbsp;|&nbsp; Synced across all devices</p>
+</header>
+
+<div id="configWarning">
+  ⚠️ SETUP REQUIRED: Open index.html and replace <strong>YOUR_APPS_SCRIPT_URL_HERE</strong> with your Google Apps Script Web App URL.
+</div>
+
+<!-- FORM -->
+<section>
+  <h2>New Booking</h2>
+  <div class="form-grid">
+    <div>
+      <label for="userName">Your Name</label>
+      <input type="text" id="userName" placeholder="e.g. Ahmad Razif" autocomplete="off" />
+    </div>
+    <div>
+      <label for="roomSelect">Room</label>
+      <select id="roomSelect">
+        <option value="">— Select Room —</option>
+        <option value="Dreamvest HQ">Dreamvest HQ</option>
+        <option value="Dreamvest SP">Dreamvest SP</option>
+      </select>
+    </div>
+    <div>
+      <label for="bookingDate">Date</label>
+      <input type="date" id="bookingDate" />
+    </div>
+    <div>
+      <label for="startTime">Start Time</label>
+      <select id="startTime"><option value="">— Select —</option></select>
+    </div>
+    <div>
+      <label for="endTime">End Time</label>
+      <select id="endTime"><option value="">— Select —</option></select>
+    </div>
+    <div>
+      <label for="purpose">Purpose (optional)</label>
+      <input type="text" id="purpose" placeholder="e.g. Team Meeting" autocomplete="off" />
+    </div>
+    <button type="submit" id="submitBtn" onclick="submitBooking()">Book Room</button>
+  </div>
+</section>
+
+<!-- BOOKINGS LIST -->
+<section>
+  <h2>All Bookings</h2>
+  <div class="status-bar">
+    <span class="dot" id="statusDot"></span>
+    <span id="statusText">Connecting...</span>
+  </div>
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+    <button class="filter-btn" onclick="setFilter('Dreamvest HQ', this)">HQ</button>
+    <button class="filter-btn" onclick="setFilter('Dreamvest SP', this)">SP</button>
+    <button class="filter-btn" onclick="setFilter('today', this)">Today</button>
+    <button class="filter-btn" onclick="refreshBookings()">↻ Refresh</button>
+  </div>
+  <div id="bookingsList"><div class="empty-msg">Loading...</div></div>
+</section>
+
+<footer>
+  Data synced via Google Sheets &nbsp;|&nbsp; Auto-refreshes every 30s &nbsp;|&nbsp; Dreamvest &copy; 2025
+</footer>
+
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+//  ⚙️  PASTE YOUR APPS SCRIPT URL BELOW
+// ══════════════════════════════════════════════════════════════
+const APPS_SCRIPT_URL = 'YOUR_APPS_SCRIPT_URL_HERE';
+// ══════════════════════════════════════════════════════════════
+
+const OPEN_HOUR  = 10;
+const CLOSE_HOUR = 18;
+let cachedBookings = [];
+let activeFilter   = 'all';
+let isBusy         = false;
+
+// ── BOOT ─────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  if (APPS_SCRIPT_URL === 'YOUR_APPS_SCRIPT_URL_HERE') {
+    document.getElementById('configWarning').style.display = 'block';
+    setStatus('error', 'Not configured — paste your Apps Script URL');
+    document.getElementById('bookingsList').innerHTML =
+      '<div class="empty-msg">Setup required — see warning above</div>';
+    return;
+  }
+  populateTimeSelects();
+  setDateRestriction();
+  refreshBookings();
+  setInterval(refreshBookings, 30000); // auto-refresh every 30s
+});
+
+// ── TIME SLOTS ────────────────────────────────────────────────
+function populateTimeSelects() {
+  let html = '<option value="">— Select —</option>';
+  for (let h = OPEN_HOUR; h <= CLOSE_HOUR; h++) {
+    for (let m of [0, 30]) {
+      if (h === CLOSE_HOUR && m > 0) break;
+      const hh = String(h).padStart(2,'0'), mm = String(m).padStart(2,'0');
+      const ampm = h < 12 ? 'AM' : 'PM';
+      const dh = h > 12 ? h-12 : h === 0 ? 12 : h;
+      html += `<option value="${hh}:${mm}">${dh}:${mm} ${ampm}</option>`;
+    }
+  }
+  document.getElementById('startTime').innerHTML = html;
+  document.getElementById('endTime').innerHTML   = html;
+}
+
+function setDateRestriction() {
+  const d = new Date();
+  const s = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  document.getElementById('bookingDate').setAttribute('min', s);
+}
+
+// ── API ───────────────────────────────────────────────────────
+async function apiGet() {
+  const res  = await fetch(`${APPS_SCRIPT_URL}?action=getAll&t=${Date.now()}`);
+  const data = await res.json();
+  if (!data.success) throw new Error('getAll failed');
+  return (data.data || []).filter(b => b && b.id);
+}
+
+async function apiPost(payload) {
+  const res  = await fetch(APPS_SCRIPT_URL, {
+    method : 'POST',
+    body   : JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (!data.success) throw new Error('POST failed');
+  return data;
+}
+
+// ── REFRESH ───────────────────────────────────────────────────
+async function refreshBookings() {
+  if (isBusy) return;
+  setStatus('loading', 'Syncing...');
+  try {
+    cachedBookings = await apiGet();
+    setStatus('online', `${cachedBookings.length} booking(s) — last synced ${nowTime()}`);
+    renderBookings();
+  } catch (err) {
+    setStatus('error', 'Could not reach Google Sheets — check your URL');
+    console.error(err);
+  }
+}
+
+// ── SUBMIT ────────────────────────────────────────────────────
+async function submitBooking() {
+  if (isBusy) return;
+  const name    = document.getElementById('userName').value.trim();
+  const room    = document.getElementById('roomSelect').value;
+  const date    = document.getElementById('bookingDate').value;
+  const start   = document.getElementById('startTime').value;
+  const end     = document.getElementById('endTime').value;
+  const purpose = document.getElementById('purpose').value.trim();
+
+  if (!name || !room || !date || !start || !end)
+    return toast('Please fill in all required fields.', true);
+  if (isWeekend(date))
+    return toast('Bookings only Mon – Fri.', true);
+  if (mins(start) >= mins(end))
+    return toast('End time must be after start time.', true);
+  if (mins(start) < OPEN_HOUR*60 || mins(end) > CLOSE_HOUR*60)
+    return toast('Must be within 10:00 AM – 6:00 PM.', true);
+
+  // Fetch fresh data right before saving to catch race conditions
+  isBusy = true;
+  setBtnState(true, 'Checking...');
+  try {
+    cachedBookings = await apiGet();
+  } catch {
+    isBusy = false;
+    setBtnState(false);
+    return toast('Could not verify availability. Try again.', true);
+  }
+
+  if (isOverlapping(room, date, start, end)) {
+    isBusy = false;
+    setBtnState(false);
+    return toast(`❌ ${room} is already booked during that time.`, true);
+  }
+
+  const booking = {
+    id: Date.now().toString(), name, room, date,
+    startTime: start, endTime: end,
+    purpose: purpose || '—'
+  };
+
+  setBtnState(true, 'Saving...');
+  try {
+    await apiPost({ action: 'add', ...booking });
+    cachedBookings.push(booking);
+    renderBookings();
+    clearForm();
+    toast(`✅ Booked! ${room} on ${fmtDate(date)}`);
+    setStatus('online', `${cachedBookings.length} booking(s) — last synced ${nowTime()}`);
+  } catch (err) {
+    toast('Save failed. Please try again.', true);
+    console.error(err);
+  } finally {
+    isBusy = false;
+    setBtnState(false);
+  }
+}
+
+// ── DELETE ────────────────────────────────────────────────────
+async function deleteBooking(id) {
+  if (!confirm('Remove this booking?')) return;
+  const btn = document.querySelector(`[data-del="${id}"]`);
+  if (btn) { btn.disabled = true; btn.textContent = '...'; }
+  try {
+    await apiPost({ action: 'delete', id });
+    cachedBookings = cachedBookings.filter(b => String(b.id) !== String(id));
+    renderBookings();
+    toast('Booking removed.');
+    setStatus('online', `${cachedBookings.length} booking(s) — last synced ${nowTime()}`);
+  } catch (err) {
+    toast('Delete failed. Please try again.', true);
+    if (btn) { btn.disabled = false; btn.textContent = '✕'; }
+    console.error(err);
+  }
+}
+
+// ── RENDER ────────────────────────────────────────────────────
+function setFilter(filter, el) {
+  activeFilter = filter;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderBookings();
+}
+
+function renderBookings() {
+  let list = [...cachedBookings].sort((a,b) => {
+    if (a.date !== b.date) return a.date.localeCompare(b.date);
+    return a.startTime.localeCompare(b.startTime);
+  });
+
+  if (activeFilter === 'today')
+    list = list.filter(b => b.date === todayStr());
+  else if (activeFilter !== 'all')
+    list = list.filter(b => b.room === activeFilter);
+
+  const el = document.getElementById('bookingsList');
+
+  if (!list.length) {
+    el.innerHTML = '<div class="empty-msg">No bookings found</div>';
+    return;
+  }
+
+  const rows = list.map(b => {
+    const cls   = b.room === 'Dreamvest HQ' ? 'badge-hq' : 'badge-sp';
+    const label = b.room === 'Dreamvest HQ' ? 'HQ' : 'SP';
+    return `<tr>
+      <td>${fmtDate(b.date)}</td>
+      <td><span class="badge ${cls}">${label}</span></td>
+      <td>${fmtTime(b.startTime)} – ${fmtTime(b.endTime)}</td>
+      <td>${b.name}</td>
+      <td>${b.purpose}</td>
+      <td><button class="del-btn" data-del="${b.id}" onclick="deleteBooking('${b.id}')">✕</button></td>
+    </tr>`;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Room</th><th>Time</th><th>Name</th><th>Purpose</th><th></th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
+// ── HELPERS ───────────────────────────────────────────────────
+const pad = n => String(n).padStart(2,'0');
+const mins = t => { const [h,m]=t.split(':').map(Number); return h*60+m; };
+
+function isWeekend(ds) {
+  const d = new Date(ds+'T00:00:00');
+  return d.getDay()===0 || d.getDay()===6;
+}
+
+function isOverlapping(room, date, start, end) {
+  const s1=mins(start), e1=mins(end);
+  return cachedBookings.some(b => {
+    if (b.room!==room || b.date!==date) return false;
+    return s1 < mins(b.endTime) && e1 > mins(b.startTime);
+  });
+}
+
+function todayStr() {
+  const d=new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+}
+
+function nowTime() {
+  const d=new Date();
+  const h=d.getHours(), m=d.getMinutes();
+  const ampm=h<12?'AM':'PM', dh=h>12?h-12:h===0?12:h;
+  return `${dh}:${pad(m)} ${ampm}`;
+}
+
+function fmtDate(ds) {
+  return new Date(ds+'T00:00:00').toLocaleDateString('en-MY',
+    { weekday:'short', year:'numeric', month:'short', day:'numeric' });
+}
+
+function fmtTime(t) {
+  const [h,m]=t.split(':').map(Number);
+  const ampm=h<12?'AM':'PM', dh=h>12?h-12:h===0?12:h;
+  return `${dh}:${pad(m)} ${ampm}`;
+}
+
+function clearForm() {
+  ['userName','roomSelect','bookingDate','startTime','endTime','purpose']
+    .forEach(id => document.getElementById(id).value='');
+}
+
+function setBtnState(disabled, label='Book Room') {
+  const btn = document.getElementById('submitBtn');
+  btn.disabled    = disabled;
+  btn.textContent = label;
+}
+
+function setStatus(state, msg) {
+  document.getElementById('statusDot').className = `dot ${state}`;
+  document.getElementById('statusText').textContent = msg;
+}
+
+let toastTimer;
+function toast(msg, isError=false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.toggle('error', isError);
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3500);
+}
+</script>
+</body>
+</html>
